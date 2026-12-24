@@ -25,6 +25,7 @@ import { clsx } from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Collapse, cascade, fadeUp, lifecycle, listItem, pop } from '@/lib/motion';
 import { api } from '@/lib/api';
+import { CIUDADES } from '@/lib/ciudades';
 import { formatDateTime, fromLocalInput, toLocalInput } from '@/lib/time';
 import { STOP_ICONS, type Child, type Shipment, type Stop, type StopInput } from '@/lib/types';
 import { STOP_ICON_LABELS, StopGlyph } from '@/components/ui/Icons';
@@ -289,6 +290,24 @@ function StopEditor({ stop, onSave, onCancel }: { stop?: Stop; onSave: (v: StopI
     },
   });
   const icon = watch('icono');
+  // la ciudad del selector se deduce de las coordenadas escritas (tolerancia de ~500 m)
+  const latV = watch('lat');
+  const lngV = watch('lng');
+  const sinCoords = latV === '' && lngV === '';
+  const ciudad = CIUDADES.find((c) => latV !== '' && lngV !== '' && Math.abs(c.lat - Number(latV)) <= 0.005 && Math.abs(c.lng - Number(lngV)) <= 0.005);
+  const ciudadValor = ciudad ? ciudad.nombre : sinCoords ? '' : 'otra';
+  const elegirCiudad = (nombre: string) => {
+    const opts = { shouldDirty: true, shouldValidate: true };
+    if (nombre === '') {
+      setValue('lat', '', opts);
+      setValue('lng', '', opts);
+      return;
+    }
+    const c = CIUDADES.find((x) => x.nombre === nombre);
+    if (!c) return;
+    setValue('lat', c.lat, opts);
+    setValue('lng', c.lng, opts);
+  };
   const inputCls = 'mt-1 w-full rounded-xl border-2 border-marino/20 bg-white px-3 py-1.5 text-sm font-normal focus:border-oro focus:outline-none';
   return (
     <form
@@ -340,6 +359,18 @@ function StopEditor({ stop, onSave, onCancel }: { stop?: Stop; onSave: (v: StopI
         <input type="checkbox" {...register('auto_advance')} className="h-5 w-5 accent-[var(--verde-muerdago)]" />
         Avanzar automáticamente a esa hora
       </label>
+      <label className="text-sm font-extrabold sm:col-span-2">
+        Ciudad para el mapa
+        <select className={inputCls} value={ciudadValor} onChange={(e) => elegirCiudad(e.target.value)}>
+          <option value="">Sin ubicación</option>
+          {ciudadValor === 'otra' && <option value="otra">Otra ubicación (coordenadas abajo)</option>}
+          {CIUDADES.map((c) => (
+            <option key={c.nombre} value={c.nombre}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="text-sm font-extrabold">
         Latitud (opcional, para el mapa)
         <input inputMode="decimal" {...register('lat')} placeholder="-33.45" className={inputCls} aria-invalid={!!errors.lat} />
@@ -351,7 +382,7 @@ function StopEditor({ stop, onSave, onCancel }: { stop?: Stop; onSave: (v: StopI
         <FieldError message={errors.lng?.message} />
       </label>
       <p className="text-xs text-tinta-suave sm:col-span-2">
-        Consejo: usa la ciudad, no la dirección de tu casa. Basta con coordenadas aproximadas.
+        Consejo: elige tu ciudad de la lista. Nunca pongas la dirección de tu casa.
       </p>
       <div className="flex gap-2 sm:col-span-2">
         <MagicButton type="submit" size="sm" variant="pino" disabled={isSubmitting}>

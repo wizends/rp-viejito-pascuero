@@ -148,8 +148,17 @@ export function newlyCompleted(seen: ReadonlySet<string> | null, stops: Stop[]):
   return stops.filter((s) => s.completed_at && !seen.has(s.id));
 }
 
-/** Punto por donde el trineo "entra" al mapa viniendo del Polo Norte. */
-export const POLO_NORTE: [number, number] = [14, -76];
+/** Taller del Polo Norte, sobre el hielo del Ártico; 84 y no 90 para que también exista en mapas Mercator. */
+export const POLO_NORTE: [number, number] = [84, -70];
+
+/** Distancia en km sobre la Tierra entre dos puntos [lat, lng] (haversine). */
+export function distanciaKm(a: [number, number], b: [number, number]): number {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLng = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
 
 export interface FlightRoute {
   /** Polo Norte + paradas con coordenadas */
@@ -207,4 +216,20 @@ export function flightRoute(stops: Stop[], nowMs: number): FlightRoute | null {
     flown.push(...seg.slice(0, i + 1), [lat, lng]);
   }
   return { points, segments, sleigh: { lat, lng, segment: pos.segment, t: pos.t }, flown, departed };
+}
+
+/** Kilómetros del viaje: total, ya volados y por volar. El primer punto (el taller) cuenta como el polo exacto. */
+export function viajeKm(route: FlightRoute): { total: number; volados: number; faltan: number } {
+  const puntos = route.points.map((p, i) => (i === 0 ? ([90, p[1]] as [number, number]) : p));
+  let total = 0;
+  let volados = 0;
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const km = distanciaKm(puntos[i]!, puntos[i + 1]!);
+    total += km;
+    if (i < route.sleigh.segment) volados += km;
+    else if (i === route.sleigh.segment) volados += km * route.sleigh.t;
+  }
+  const t = Math.round(total);
+  const v = Math.round(volados);
+  return { total: t, volados: v, faltan: t - v };
 }

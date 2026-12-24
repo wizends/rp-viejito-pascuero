@@ -105,6 +105,13 @@ export default function TrackingPage() {
   const live = current === -1 ? t.stops.length - 1 : current;
   const selected = picked ?? live;
 
+  // al elegir una etapa (en la línea de tiempo o en el mapa) se muestra su animación
+  const irAEtapa = (i: number) => {
+    setPicked(i);
+    // en móvil la escena queda arriba: se lleva a la vista para ver la animación
+    document.getElementById('etapa')?.closest('section')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  };
+
   return (
     <Swap id="viaje" variants={fadeUp}>
     <motion.div initial="hidden" animate="shown" variants={cascade(0.09)} className="mx-auto max-w-6xl px-4 py-6">
@@ -152,11 +159,7 @@ export default function TrackingPage() {
               stops={t.stops}
               current={current}
               selected={selected}
-              onSelect={(i) => {
-                setPicked(i);
-                // en móvil la escena queda arriba: se lleva a la vista para ver la animación
-                document.getElementById('etapa')?.closest('section')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
-              }}
+              onSelect={irAEtapa}
             /> : <p className="font-semibold text-tinta-suave">Los duendes aún están planeando la ruta.</p>}
           </Swap>
         </section>
@@ -164,9 +167,9 @@ export default function TrackingPage() {
           <h2 id="mapa" className="mb-4 text-2xl text-marino">
             ¿Dónde está el trineo?
           </h2>
-          <Suspense fallback={<div className="h-[420px] animate-pulse rounded-[1.6rem] bg-white" />}>
+          <Suspense fallback={<div className="h-[520px] lg:h-[680px] animate-pulse rounded-[1.6rem] bg-white" />}>
             <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-              <SleighMap stops={t.stops} />
+              <SleighMap stops={t.stops} onSelect={irAEtapa} />
             </motion.div>
           </Suspense>
         </section>

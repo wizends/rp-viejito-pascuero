@@ -10,17 +10,9 @@ import { SceneBoundary } from '@/components/ui/SceneBoundary';
 import { SCENE_DEBUG } from '@/components/scene/debug';
 import { LetterComposer } from '@/features/letters/LetterComposer';
 import { SITE_DESCRIPTION, SITE_NAME, usePageSeo } from '@/lib/seo';
+import { supportsWebGL } from '@/lib/webgl';
 
 const Scene = lazyPage(() => import('@/components/scene/Scene'));
-
-function supportsWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
 
 /** Progreso "de cuento" mientras llega el chunk 3D; salta a 100 cuando la escena avisa. */
 function FakeProgress() {

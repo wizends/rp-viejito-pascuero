@@ -1,11 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { clsx } from 'clsx';
 import { ChevronLeft, ChevronRight, Locate } from 'lucide-react';
+import { Suspense, useState } from 'react';
 import { formatDateTime } from '@/lib/time';
 import type { Stop } from '@/lib/types';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import { SceneBoundary } from '@/components/ui/SceneBoundary';
+import { lazyPage } from '@/lib/lazyPage';
+import { supportsWebGL } from '@/lib/webgl';
 import { StageScene } from './StageScene';
 import { Collapse, lifecycle, pop } from '@/lib/motion';
+
+const Etapa3D = lazyPage(() => import('./etapas3d/Etapa3D'));
 
 type StageState = 'hecha' | 'ahora' | 'pronto';
 
@@ -37,6 +43,7 @@ export function StagePanel({
   onSelect: (i: number | null) => void;
 }) {
   const reduced = useReducedMotion();
+  const [webgl] = useState(supportsWebGL);
   const stop = stops[selected];
   if (!stop) return null;
   const state = stageState(stops, selected, current);
@@ -44,20 +51,44 @@ export function StagePanel({
 
   return (
     <section aria-labelledby="etapa" className="papel-crema mt-6 overflow-hidden rounded-galleta text-tinta shadow-papel">
-      <div className="grid md:grid-cols-[1.35fr_1fr]">
-        <div className="relative aspect-[16/10] overflow-hidden bg-cielo-claro">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={stop.id}
-              className="absolute inset-0"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.04 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <StageScene icon={stop.icono} label={`Ilustración animada: ${stop.nombre}`} />
-            </motion.div>
-          </AnimatePresence>
+      <div className="grid md:grid-cols-[1.9fr_1fr]">
+        <div className="relative aspect-[16/11] overflow-hidden bg-cielo-claro md:aspect-auto md:min-h-[460px]">
+          {webgl ? (
+            <>
+              {/* lienzo 3D persistente: cambia de escena según la etapa */}
+              <div role="img" aria-label={`Ilustración animada: ${stop.nombre}`} className="absolute inset-0">
+                <SceneBoundary fallback={<StageScene icon={stop.icono} label={`Ilustración animada: ${stop.nombre}`} />}>
+                  <Suspense fallback={<StageScene icon={stop.icono} label={`Ilustración animada: ${stop.nombre}`} />}>
+                    <Etapa3D icon={stop.icono} />
+                  </Suspense>
+                </SceneBoundary>
+              </div>
+              {/* velo crema que funde la salida y la entrada entre etapas */}
+              <AnimatePresence initial={false}>
+                <motion.div
+                  key={stop.id}
+                  className="pointer-events-none absolute inset-0 bg-crema"
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduced ? 0.15 : 0.55 }}
+                />
+              </AnimatePresence>
+            </>
+          ) : (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={stop.id}
+                className="absolute inset-0"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.04 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduced ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <StageScene icon={stop.icono} label={`Ilustración animada: ${stop.nombre}`} />
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 p-5 sm:p-6">

@@ -206,8 +206,14 @@
 .estela-estrellas {
   filter: drop-shadow(0 0 4px rgb(217 164 65 / 0.9));
 }
-.trineo-marker {
-  transition: transform 1s linear;
+.leaflet-popup-content-wrapper {
+  background: var(--crema-nieve);
+  color: var(--tinta);
+  border-radius: 1rem;
+  font-family: inherit;
+}
+.leaflet-popup-tip {
+  background: var(--crema-nieve);
 }
 .leaflet-bar a {
   background: var(--crema-nieve) !important;

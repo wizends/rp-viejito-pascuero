@@ -37,6 +37,18 @@
       ],
       "cwd": "C:\\Users\\boika\\proyectos\\buzon-viejito-pascuero\\frontend",
       "port": 5173
+    },
+    {
+      "name": "buzon-backend",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["run", "--rm", "--name", "buzon-backend-go", "-p", "8010:8000", "-v", "C:/Users/boika/proyectos/buzon-viejito-pascuero/backend:/src", "-v", "gomodcache:/go/pkg/mod", "-v", "gobuildcache:/root/.cache/go-build", "-w", "/src", "-e", "DATA_DIR=/src/data", "golang:alpine", "go", "run", "./cmd/server"],
+      "port": 8010
+    },
+    {
+      "name": "buzon-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "5183", "--strictPort"],
+      "port": 5183
     }
   ]
 }

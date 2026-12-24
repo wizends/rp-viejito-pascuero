@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POLO_NORTE, countdown, countdownLabel, currentStopIndex, flightRoute, fromLocalInput, newlyCompleted, sleighPosition, toLocalInput } from './time';
+import { POLO_NORTE, countdown, countdownLabel, currentStopIndex, distanciaKm, flightRoute, fromLocalInput, newlyCompleted, sleighPosition, toLocalInput, viajeKm } from './time';
 import type { Stop } from './types';
 
 const stop = (p: Partial<Stop>): Stop => ({
@@ -102,5 +102,34 @@ describe('ruta del trineo desde el Polo Norte', () => {
     const r = flightRoute(plan(3), 30 * H)!;
     expect(r.sleigh.lat).toBeCloseTo(-33.45, 5);
     expect(flightRoute([mk('x', 0, null)], 0)).toBeNull();
+  });
+});
+
+describe('kilómetros del viaje', () => {
+  const H = 3_600_000;
+  const mk = (id: string, eta: number, geo: [number, number] | null, done = false) =>
+    ({ id, eta: new Date(eta).toISOString(), completed_at: done ? new Date(eta).toISOString() : null, lat: geo?.[0] ?? null, lng: geo?.[1] ?? null }) as Stop;
+  const plan = (doneUpTo: number) => [
+    mk('taller', 0, null, doneUpTo >= 0),
+    mk('renos', 10 * H, null, doneUpTo >= 1),
+    mk('andes', 18 * H, [-27.1, -68.5], doneUpTo >= 2),
+    mk('ciudad', 20 * H, [-33.45, -70.66], doneUpTo >= 3),
+  ];
+
+  it('mide la distancia del Polo Norte a Santiago', () => {
+    const km = distanciaKm([90, 0], [-33.45, -70.66]);
+    expect(km).toBeGreaterThan(13600);
+    expect(km).toBeLessThan(13800);
+  });
+  it('con el viaje completo no queda nada por volar', () => {
+    const k = viajeKm(flightRoute(plan(3), 30 * H)!);
+    expect(k.total).toBeGreaterThan(0);
+    expect(k.faltan).toBe(0);
+    expect(k.volados).toBe(k.total);
+  });
+  it('sin nada completado no hay kilómetros volados', () => {
+    const k = viajeKm(flightRoute(plan(0), 5 * H)!);
+    expect(k.volados).toBe(0);
+    expect(k.faltan).toBe(k.total);
   });
 });
